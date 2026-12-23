@@ -2,10 +2,8 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Local dev uses SQLite (zero setup).
-// For production PostgreSQL, change provider to "postgresql" and update DATABASE_URL.
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -126,6 +124,7 @@ model Property {
   updatedAt         DateTime  @updatedAt
 
   additionalCosts   AdditionalCost[]
+  changeLogs        PropertyChangeLog[]
   wishlistItems     WishlistItem[]
   inquiries         Inquiry[]
   reports           ListingReport[]
@@ -135,6 +134,23 @@ model Property {
   @@index([status, rentAmount])
   @@index([isFeatured, featuredUntil])
   @@index([ownerId])
+}
+
+model PropertyChangeLog {
+  id            String   @id @default(cuid())
+  propertyId    String
+  property      Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  ownerId       String
+  changedById   String
+  changedByName String
+  changedByRole String   // OWNER | ADMIN
+  action        String   // CREATED | UPDATED | STATUS_CHANGED | ADMIN_REVIEW
+  summary       String   // Human-readable one-line summary
+  changes       String   // JSON array: [{ field, label, oldValue, newValue }]
+  createdAt     DateTime @default(now())
+
+  @@index([propertyId, createdAt])
+  @@index([ownerId, createdAt])
 }
 
 model AdditionalCost {

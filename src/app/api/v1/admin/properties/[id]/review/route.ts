@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { apiError, apiSuccess, readApiBody } from "@/lib/api-server";
 import { getActiveUserFromRequest } from "@/lib/auth";
 import { adminReviewSchema } from "@/lib/validators";
+import { computePropertyDiff, recordPropertyChange } from "@/lib/property-log";
 
 export async function PATCH(
   req: NextRequest,
@@ -13,6 +14,8 @@ export async function PATCH(
   if (user.role !== "ADMIN") return apiError("FORBIDDEN", "Admin access required.", 403);
 
   const { id } = await context.params;
+  const existing = await prisma.property.findUnique({ where: { id } });
+  if (!existing) return apiError("NOT_FOUND", "Property not found.", 404);
   const body = await readApiBody(req);
   const parsed = adminReviewSchema.safeParse(body);
   if (!parsed.success) {
@@ -38,6 +41,17 @@ export async function PATCH(
       ...(d.status === "DISABLED" ? { disabledAt: new Date(), disabledReason: d.rejectionReason || "Disabled by Admin" } : {}),
       ...(d.status === "ACTIVE" ? { disabledAt: null, disabledReason: null } : {}),
     },
+  });
+
+  const diff = computePropertyDiff(existing, updated);
+  await recordPropertyChange({
+    propertyId: id,
+    ownerId: existing.ownerId,
+    changedById: user.id,
+    changedByName: user.name,
+    changedByRole: user.role,
+    action: "ADMIN_REVIEW",
+    changes: diff,
   });
 
   await prisma.auditLog.create({

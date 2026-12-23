@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { apiError, apiSuccess, readApiBody } from "@/lib/api-server";
 import { getActiveUserFromRequest } from "@/lib/auth";
 import { serializeProperty } from "@/lib/property-utils";
+import { recordPropertyChange } from "@/lib/property-log";
 import { propertySchema } from "@/lib/validators";
 
 export async function GET(req: NextRequest) {
@@ -112,6 +113,21 @@ export async function POST(req: NextRequest) {
       },
     },
     include: { additionalCosts: true },
+  });
+
+  await recordPropertyChange({
+    propertyId: created.id,
+    ownerId: created.ownerId,
+    changedById: user.id,
+    changedByName: user.name,
+    changedByRole: user.role,
+    action: "CREATED",
+    summary: `Created listing (${created.propertyType}, ${created.areaSqft} sqft, ${created.currency} ${created.rentAmount})`,
+    changes: [
+      { field: "rentAmount", label: "Rent Amount", oldValue: null, newValue: `${created.currency} ${created.rentAmount}` },
+      { field: "areaSqft", label: "Area (sq ft)", oldValue: null, newValue: created.areaSqft },
+      { field: "status", label: "Status", oldValue: null, newValue: created.status },
+    ],
   });
 
   await prisma.auditLog.create({

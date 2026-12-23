@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { apiError, apiSuccess, readApiBody } from "@/lib/api-server";
 import { getActiveUserFromRequest } from "@/lib/auth";
 import { serializeProperty } from "@/lib/property-utils";
+import { computePropertyDiff, recordPropertyChange } from "@/lib/property-log";
 import { propertySchema } from "@/lib/validators";
 
 export async function GET(
@@ -33,7 +34,10 @@ export async function PATCH(
   if (!user) return apiError("UNAUTHORIZED", "Please sign in.", 401);
 
   const { id } = await context.params;
-  const existing = await prisma.property.findUnique({ where: { id } });
+  const existing = await prisma.property.findUnique({
+    where: { id },
+    include: { additionalCosts: true },
+  });
   if (!existing) return apiError("NOT_FOUND", "Property not found.", 404);
   if (existing.ownerId !== user.id && user.role !== "ADMIN") {
     return apiError("FORBIDDEN", "Only the owner can edit this property.", 403);
@@ -118,7 +122,18 @@ export async function PATCH(
     include: { additionalCosts: true },
   });
 
-  return apiSuccess({ property: serializeProperty(updated) });
+  const diff = computePropertyDiff(existing, updated);
+  await recordPropertyChange({
+    propertyId: id,
+    ownerId: existing.ownerId,
+    changedById: user.id,
+    changedByName: user.name,
+    changedByRole: user.role,
+    action: "UPDATED",
+    changes: diff,
+  });
+
+  return apiSuccess({ property: serializeProperty(updated), changesLogged: diff.length });
 }
 
 export async function DELETE(
@@ -129,11 +144,24 @@ export async function DELETE(
   if (!user) return apiError("UNAUTHORIZED", "Please sign in.", 401);
 
   const { id } = await context.params;
-  const existing = await prisma.property.findUnique({ where: { id } });
+  const existing = await prisma.property.findUnique({
+    where: { id },
+    include: { additionalCosts: true },
+  });
   if (!existing) return apiError("NOT_FOUND", "Property not found.", 404);
   if (existing.ownerId !== user.id && user.role !== "ADMIN") {
     return apiError("FORBIDDEN", "Only the owner can delete this property.", 403);
   }
+
+  await prisma.auditLog.create({
+    data: {
+      actorId: user.id,
+      action: "PROPERTY_DELETED",
+      entityType: "Property",
+      entityId: id,
+      details: `${existing.title} (${existing.city}, ${existing.currency} ${existing.rentAmount}, ${existing.areaSqft} sqft)`,
+    },
+  });
 
   await prisma.property.delete({ where: { id } });
   return apiSuccess({ deleted: true });

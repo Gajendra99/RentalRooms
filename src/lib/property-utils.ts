@@ -1,5 +1,20 @@
 export const WISHLIST_MAX_LIMIT = 20;
 
+export interface FieldChange {
+  field: string;
+  label: string;
+  oldValue: unknown;
+  newValue: unknown;
+}
+
+export function formatChangeValue(val: unknown): string {
+  if (val === null || val === undefined || val === "") return "—";
+  if (typeof val === "boolean") return val ? "Yes" : "No";
+  if (Array.isArray(val)) return val.length === 0 ? "None" : val.join(", ");
+  if (typeof val === "object") return JSON.stringify(val);
+  return String(val);
+}
+
 export const CURRENCY_META: Record<string, { symbol: string; rateToUsd: number }> = {
   INR: { symbol: "₹", rateToUsd: 0.012 },
   USD: { symbol: "$", rateToUsd: 1 },

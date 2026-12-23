@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { apiError, apiSuccess, readApiBody } from "@/lib/api-server";
 import { getActiveUserFromRequest } from "@/lib/auth";
 import { isPropertyInactive, serializeProperty } from "@/lib/property-utils";
+import { computePropertyDiff, recordPropertyChange } from "@/lib/property-log";
 import { propertyStatusSchema } from "@/lib/validators";
 
 /**
@@ -42,6 +43,18 @@ export async function PATCH(
 
   const affectedWishlists = await prisma.wishlistItem.count({
     where: { propertyId: id },
+  });
+
+  const diff = computePropertyDiff(existing, updated);
+  await recordPropertyChange({
+    propertyId: id,
+    ownerId: existing.ownerId,
+    changedById: user.id,
+    changedByName: user.name,
+    changedByRole: user.role,
+    action: "STATUS_CHANGED",
+    changes: diff,
+    summary: `Status: ${existing.status} → ${parsed.data.status}${parsed.data.disabledReason ? ` (${parsed.data.disabledReason})` : ""}`,
   });
 
   await prisma.auditLog.create({
