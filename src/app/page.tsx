@@ -168,8 +168,8 @@ export default function LandingPage() {
             {[
               {
                 icon: CheckCircle2,
-                title: "1. Simple Login or Google Sign-In",
-                desc: "Sign up in seconds as a Room Seeker or Property Owner. Your privacy stays protected.",
+                title: "1. One-Click Google Sign-In",
+                desc: "Sign up in seconds with Google as a Room Seeker or Property Owner. Your privacy stays protected.",
               },
               {
                 icon: SlidersHorizontal,

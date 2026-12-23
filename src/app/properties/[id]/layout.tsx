@@ -40,7 +40,7 @@ export async function generateMetadata({
 
     const imgs = safeJsonParse<PropertyImage[]>(property.images, []);
     const cover = imgs.find((i) => i.isCover)?.url || imgs[0]?.url || "/logo.png";
-    const desc = `${humanizeCode(property.propertyType)} · ${property.areaSqft} sq ft · ${formatMoney(property.rentAmount, property.currency)}/mo in ${property.locality}, ${property.city}. Sign in on RantelRooms to view full details.`;
+    const desc = `${humanizeCode(property.propertyType)} · ${property.areaSqft} sq ft · ${formatMoney(property.rentAmount, property.currency)}/mo in ${property.locality}, ${property.city}. Sign in on RentalRooms to view full details.`;
 
     return {
       title: property.title,

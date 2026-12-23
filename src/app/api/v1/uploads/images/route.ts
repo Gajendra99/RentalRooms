@@ -18,7 +18,7 @@ const ALLOWED_TYPES = new Set([
 const MAX_SIZE_BYTES = 12 * 1024 * 1024; // 12 MB raw input max before WebP compression
 const MAX_DIMENSION = 1600;
 const WEBP_QUALITY = 80;
-const CLOUDINARY_FOLDER = "rantelrooms";
+const CLOUDINARY_FOLDER = "rentalrooms";
 
 async function uploadWebpToCloudinary(
   webpBuffer: Buffer,

@@ -8,7 +8,7 @@ export const LANGUAGE_LABELS: Record<LangCode, string> = {
 
 const dictionaries: Record<LangCode, Record<string, string>> = {
   en: {
-    brand: "RantelRooms",
+    brand: "RentalRooms",
     home: "Home",
     search: "Search Rooms",
     howItWorks: "How It Works",
@@ -42,7 +42,7 @@ const dictionaries: Record<LangCode, Record<string, string>> = {
     sqm: "sq m",
   },
   hi: {
-    brand: "RantelRooms",
+    brand: "RentalRooms",
     home: "होम",
     search: "कमरे खोजें",
     howItWorks: "यह कैसे काम करता है",
@@ -76,7 +76,7 @@ const dictionaries: Record<LangCode, Record<string, string>> = {
     sqm: "वर्ग मीटर",
   },
   es: {
-    brand: "RantelRooms",
+    brand: "RentalRooms",
     home: "Inicio",
     search: "Buscar Habitaciones",
     howItWorks: "Cómo Funciona",

@@ -43,6 +43,14 @@ export async function POST(req: NextRequest) {
       return apiError("INVALID_CREDENTIALS", "Incorrect email or password.", 401);
     }
 
+    if (user.role !== "ADMIN") {
+      return apiError(
+        "GOOGLE_LOGIN_REQUIRED",
+        "Users and property owners must sign in with Google.",
+        403
+      );
+    }
+
     if (user.status !== "ACTIVE") {
       return apiError("ACCOUNT_SUSPENDED", "Your account is suspended. Please contact support.", 403);
     }

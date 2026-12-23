@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useTheme } from "next-themes";
 import { apiFetch } from "@/lib/api-client";
 import { AuthUser, useApp } from "./Providers";
 import { getClientRuntimeConfig } from "@/lib/runtime-config";
@@ -30,6 +31,7 @@ export function GoogleSignInButton({
   onSuccess: (user: AuthUser) => void;
 }) {
   const { notify, refreshUser } = useApp();
+  const { resolvedTheme } = useTheme();
   const btnRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const clientId = getClientRuntimeConfig().googleClientId;
@@ -59,10 +61,11 @@ export function GoogleSignInButton({
             }
           },
         });
+        btnRef.current.innerHTML = "";
         window.google.accounts.id.renderButton(btnRef.current, {
-          theme: "outline",
+          theme: resolvedTheme === "dark" ? "filled_black" : "outline",
           size: "large",
-          width: 340,
+          width: 320,
           text: "continue_with",
           shape: "pill",
         });
@@ -81,7 +84,7 @@ export function GoogleSignInButton({
     script.defer = true;
     script.onload = loadScript;
     document.head.appendChild(script);
-  }, [clientId, notify, onSuccess, refreshUser, role]);
+  }, [clientId, notify, onSuccess, refreshUser, resolvedTheme, role]);
 
   if (clientId) {
     return (

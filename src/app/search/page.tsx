@@ -425,7 +425,7 @@ function SearchContent() {
             <div>
               <h1 className="text-base font-semibold">Sign in to unlock full search & details</h1>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Guests can only view basic previews. Log in with Email or Google to filter every detail, see exact locations, costs, rules, and save up to 20 rooms.
+                Guests can only view basic previews. Sign in with Google to filter every detail, see exact locations, costs, rules, and save up to 20 rooms.
               </p>
             </div>
           </div>

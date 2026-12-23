@@ -3,7 +3,7 @@
 import React from "react";
 
 /**
- * Clean, minimal Arabic-inspired arch logo mark for RantelRooms.
+ * Clean, minimal Arabic-inspired arch logo mark for RentalRooms.
  * Minimal geometric pointed arch + single warm sand-gold diamond accent.
  * Zero clutter, adapts seamlessly to Light & Dark themes.
  */
@@ -24,7 +24,7 @@ export function BrandLogo({
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        aria-label="RantelRooms logo"
+        aria-label="RentalRooms logo"
         className="shrink-0"
       >
         <rect
@@ -57,7 +57,7 @@ export function BrandLogo({
 
       {showWordmark && (
         <span className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-          Rantel<span className="text-[#B68942] dark:text-[#D4AF6A]">Rooms</span>
+          Rental<span className="text-[#B68942] dark:text-[#D4AF6A]">Rooms</span>
         </span>
       )}
     </span>

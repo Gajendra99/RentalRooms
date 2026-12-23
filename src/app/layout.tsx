@@ -17,8 +17,8 @@ const appUrl = process.env.APP_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "RantelRooms — Clean Rental Room Search",
-    template: "%s | RantelRooms",
+    default: "RentalRooms — Clean Rental Room Search",
+    template: "%s | RentalRooms",
   },
   description:
     "Find rental rooms, apartments, and studios with transparent utility costs, parking, rules, and map locations within up to 10 km.",
@@ -30,19 +30,19 @@ export const metadata: Metadata = {
     "PG",
     "hostel",
     "studio apartment",
-    "RantelRooms",
+    "RentalRooms",
   ],
   openGraph: {
-    title: "RantelRooms — Clean Rental Room Search",
+    title: "RentalRooms — Clean Rental Room Search",
     description:
       "Search verified rental rooms with transparent rent, electricity/water costs, parking, house rules, and 1–10 km radius map view.",
     type: "website",
-    siteName: "RantelRooms",
-    images: [{ url: "/logo.png", width: 512, height: 512, alt: "RantelRooms" }],
+    siteName: "RentalRooms",
+    images: [{ url: "/logo.png", width: 512, height: 512, alt: "RentalRooms" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "RantelRooms — Clean Rental Room Search",
+    title: "RentalRooms — Clean Rental Room Search",
     description:
       "Clean, transparent rental rooms with radius map search, parking, and utility cost breakdowns.",
     images: ["/logo.png"],

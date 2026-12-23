@@ -45,7 +45,7 @@ export function ensureGoogleMapsLoaded(apiKey: string): Promise<void> {
   if (scriptPromise) return scriptPromise;
 
   scriptPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.getElementById("rantelrooms-gmaps-script");
+    const existing = document.getElementById("rentalrooms-gmaps-script");
     if (existing) {
       existing.addEventListener("load", () => resolve());
       existing.addEventListener("error", () => reject(new Error("Could not load Google Maps.")));
@@ -53,7 +53,7 @@ export function ensureGoogleMapsLoaded(apiKey: string): Promise<void> {
     }
 
     const script = document.createElement("script");
-    script.id = "rantelrooms-gmaps-script";
+    script.id = "rentalrooms-gmaps-script";
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&v=weekly`;
     script.async = true;
     script.defer = true;
