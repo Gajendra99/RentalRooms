@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { BadgeCheck } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Trash2, X } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useApp } from "@/components/Providers";
 import { PageLoader, Spinner } from "@/components/Spinner";
@@ -30,6 +30,8 @@ export default function AdminAccountsPage() {
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AccountRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,14 +66,31 @@ export default function AdminAccountsPage() {
     }
   };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await apiFetch(`/api/v1/admin/accounts/${deleteTarget.id}`, { method: "DELETE" });
+      notify(`Deleted ${deleteTarget.name} and all related data.`, "success");
+      setDeleteTarget(null);
+      await load();
+    } catch (err) {
+      notify((err as Error).message, "error");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Registered Users & Owners</h1>
-          <p className="mt-1 text-xs text-zinc-500">Verify owners, monitor activity, or suspend accounts.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Registered Users &amp; Owners</h1>
+          <p className="mt-1 text-xs text-zinc-500">
+            Verify owners, suspend accounts, or permanently delete a user and all related properties &amp; data.
+          </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name/email..." className="input w-48 py-2" />
           <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="input w-auto py-2">
             <option value="">All Roles</option>
@@ -82,7 +101,7 @@ export default function AdminAccountsPage() {
       </div>
 
       <div className="card overflow-x-auto">
-        <table className="w-full min-w-[760px] text-left text-xs">
+        <table className="w-full min-w-[780px] text-left text-xs">
           <thead className="border-b border-zinc-200 dark:border-zinc-800">
             <tr className="text-zinc-500">
               <th className="p-4">Name</th>
@@ -96,6 +115,8 @@ export default function AdminAccountsPage() {
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {loading ? (
               <tr><td colSpan={6} className="p-4"><PageLoader label="Loading accounts..." /></td></tr>
+            ) : items.length === 0 ? (
+              <tr><td colSpan={6} className="p-8 text-center text-zinc-500">No accounts found.</td></tr>
             ) : items.map((a) => (
               <tr key={a.id}>
                 <td className="p-4">
@@ -134,9 +155,17 @@ export default function AdminAccountsPage() {
                         )}
                         <button
                           onClick={() => updateAccount(a.id, { status: a.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" })}
-                          className={a.status === "ACTIVE" ? "btn-danger px-2.5 py-1 text-[11px]" : "btn-primary px-2.5 py-1 text-[11px]"}
+                          className={a.status === "ACTIVE" ? "btn-secondary px-2.5 py-1 text-[11px] text-amber-600" : "btn-primary px-2.5 py-1 text-[11px]"}
                         >
                           {a.status === "ACTIVE" ? "Suspend" : "Activate"}
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(a)}
+                          title="Delete account & all data"
+                          className="btn-danger px-2.5 py-1 text-[11px]"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Delete
                         </button>
                       </>
                     )}
@@ -147,6 +176,68 @@ export default function AdminAccountsPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Permanent Cascade Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+          onClick={() => !deleting && setDeleteTarget(null)}
+        >
+          <div className="card w-full max-w-md space-y-4 p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+                  <AlertTriangle className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold">Delete account permanently?</h2>
+                  <p className="text-xs text-zinc-500">This action cannot be undone.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+              <p>
+                Deleting <strong>{deleteTarget.name}</strong> ({deleteTarget.email}) will permanently remove:
+              </p>
+              <ul className="mt-2 list-inside list-disc space-y-0.5">
+                <li>{deleteTarget._count.properties} listed propert{deleteTarget._count.properties === 1 ? "y" : "ies"} (+ uploaded photos &amp; utility costs)</li>
+                <li>{deleteTarget._count.wishlistItems} saved wishlist item{deleteTarget._count.wishlistItems === 1 ? "" : "s"}</li>
+                <li>{deleteTarget._count.sentInquiries + deleteTarget._count.receivedInquiries} related inquir{deleteTarget._count.sentInquiries + deleteTarget._count.receivedInquiries === 1 ? "y" : "ies"}</li>
+                <li>All reports &amp; property edit history linked to this ID</li>
+              </ul>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="btn-secondary text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void confirmDelete()}
+                className="btn-danger text-xs"
+              >
+                {deleting ? <Spinner className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
+                {deleting ? "Deleting..." : "Delete Everything"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
