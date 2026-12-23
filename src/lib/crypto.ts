@@ -64,20 +64,26 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+import { getClientRuntimeConfig } from "./runtime-config";
+
 function getEncryptionKeyHex(): string {
   const isServer = typeof window === "undefined";
-  const key = isServer
-    ? process.env.API_PAYLOAD_ENCRYPTION_KEY || process.env.NEXT_PUBLIC_API_PAYLOAD_ENCRYPTION_KEY
-    : process.env.NEXT_PUBLIC_API_PAYLOAD_ENCRYPTION_KEY;
-  return key || "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  if (isServer) {
+    return (
+      process.env.API_PAYLOAD_ENCRYPTION_KEY?.trim() ||
+      "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    );
+  }
+  return getClientRuntimeConfig().apiPayloadEncryptionKey;
 }
 
 export function isEncryptionEnabled(): boolean {
   const isServer = typeof window === "undefined";
-  const flag = isServer
-    ? process.env.API_ENCRYPTION_ENABLED ?? process.env.NEXT_PUBLIC_API_ENCRYPTION_ENABLED ?? "true"
-    : process.env.NEXT_PUBLIC_API_ENCRYPTION_ENABLED ?? "true";
-  return flag.toLowerCase() !== "false";
+  if (isServer) {
+    const flag = process.env.API_ENCRYPTION_ENABLED ?? "true";
+    return flag.toLowerCase() !== "false";
+  }
+  return getClientRuntimeConfig().apiEncryptionEnabled;
 }
 
 async function importAesKey(usage: KeyUsage[]): Promise<CryptoKey> {

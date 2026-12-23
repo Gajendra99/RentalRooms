@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { AuthUser, useApp } from "./Providers";
+import { getClientRuntimeConfig } from "@/lib/runtime-config";
 import { Spinner } from "./Spinner";
 
 declare global {
@@ -31,7 +32,7 @@ export function GoogleSignInButton({
   const { notify, refreshUser } = useApp();
   const btnRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const clientId = getClientRuntimeConfig().googleClientId;
 
   useEffect(() => {
     if (!clientId || !btnRef.current) return;
@@ -101,7 +102,7 @@ export function GoogleSignInButton({
       type="button"
       onClick={() =>
         notify(
-          "To enable live Google Login, add GOOGLE_CLIENT_ID & NEXT_PUBLIC_GOOGLE_CLIENT_ID in your .env file.",
+          "To enable live Google Login, add GOOGLE_CLIENT_ID in your .env file.",
           "info"
         )
       }

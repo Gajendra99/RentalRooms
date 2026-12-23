@@ -12,6 +12,7 @@ import {
   PlaceSuggestionItem,
   resolveNewPlaceSuggestion,
 } from "@/lib/google-maps";
+import { getClientRuntimeConfig } from "@/lib/runtime-config";
 import { Spinner } from "./Spinner";
 
 export const MAX_RADIUS_KM = 10;
@@ -160,7 +161,7 @@ export function SearchRadiusMap({
   onRadiusChange: (km: number) => void;
   onClearLocation: () => void;
 }) {
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = getClientRuntimeConfig().googleMapsApiKey;
   const { resolvedTheme } = useTheme();
 
   const mapElRef = useRef<HTMLDivElement>(null);
@@ -436,7 +437,7 @@ export function SearchRadiusMap({
   if (!apiKey) {
     return (
       <div className="card p-4 text-xs text-amber-800 dark:text-amber-200">
-        Add <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> in <code>.env</code> to enable interactive radius map search.
+        Add <code>GOOGLE_MAPS_API_KEY</code> in <code>.env</code> to enable interactive radius map search.
       </div>
     );
   }

@@ -5,10 +5,14 @@ import { Providers } from "@/components/Providers";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { NavigationProgress } from "@/components/NavigationProgress";
+import { getServerRuntimeConfig } from "@/lib/runtime-config";
 
 const inter = Inter({ subsets: ["latin"] });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+// Ensures runtime env vars (APP_URL, GOOGLE_MAPS_API_KEY, etc.) are read fresh on server requests
+export const dynamic = "force-dynamic";
+
+const appUrl = process.env.APP_URL || "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -56,8 +60,18 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const runtimeConfig = getServerRuntimeConfig();
+  const serializedConfig = JSON.stringify(runtimeConfig).replace(/</g, "\\u003c");
+
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.__RR_CONFIG__=${serializedConfig};`,
+          }}
+        />
+      </head>
       <body className={`${inter.className} flex min-h-screen w-full flex-col overflow-x-clip`}>
         <Providers>
           <NavigationProgress />

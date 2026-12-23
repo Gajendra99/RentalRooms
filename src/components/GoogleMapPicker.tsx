@@ -11,6 +11,7 @@ import {
   PlaceSuggestionItem,
   resolveNewPlaceSuggestion,
 } from "@/lib/google-maps";
+import { getClientRuntimeConfig } from "@/lib/runtime-config";
 import { Spinner } from "./Spinner";
 
 export interface SelectedLocation {
@@ -37,7 +38,7 @@ export function GoogleMapPicker({
   fallbackQuery?: string;
   onSelect?: (loc: SelectedLocation) => void;
 }) {
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = getClientRuntimeConfig().googleMapsApiKey;
   const { resolvedTheme } = useTheme();
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -291,7 +292,7 @@ export function GoogleMapPicker({
     return (
       <div className="space-y-2.5">
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          Interactive map picker requires <code>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY</code> in <code>.env</code> (then restart <code>npm run dev</code>).
+          Interactive map picker requires <code>GOOGLE_MAPS_API_KEY</code> in <code>.env</code> (then restart <code>npm run dev</code>).
         </div>
         {(fallbackQuery || (latitude && longitude)) && (
           <iframe
