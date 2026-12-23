@@ -142,6 +142,9 @@ export function Navbar() {
               <Link href="/admin/options" className={navLinkCls("/admin/options")}>
                 Master Lists
               </Link>
+              <Link href="/admin/settings" className={navLinkCls("/admin/settings")}>
+                Security
+              </Link>
             </>
           )}
         </nav>
@@ -293,6 +296,9 @@ export function Navbar() {
                 </Link>
                 <Link href="/admin/options" onClick={() => setMobileOpen(false)} className={navLinkCls("/admin/options")}>
                   Master Lists
+                </Link>
+                <Link href="/admin/settings" onClick={() => setMobileOpen(false)} className={navLinkCls("/admin/settings")}>
+                  Security
                 </Link>
               </>
             )}

@@ -30,11 +30,16 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
+export function getSessionTtlSeconds(role?: UserRole): number {
+  return role === "ADMIN" ? 60 * 60 : 60 * 60 * 24 * 7; // Admin: 1 hour, User/Owner: 7 days
+}
+
 export async function signSessionToken(payload: SessionPayload): Promise<string> {
+  const expiration = payload.role === "ADMIN" ? "1h" : "7d";
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(expiration)
     .sign(getJwtSecret());
 }
 
@@ -106,14 +111,14 @@ export async function getActiveUserFromRequest(req: NextRequest) {
   return user;
 }
 
-export function buildSessionCookieOptions() {
+export function buildSessionCookieOptions(role?: UserRole) {
   return {
     name: SESSION_COOKIE_NAME,
     httpOnly: true,
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    maxAge: getSessionTtlSeconds(role), // Admin: 1 hour, User/Owner: 7 days
   };
 }
 

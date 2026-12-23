@@ -136,3 +136,13 @@ export const adminOptionSchema = z.object({
   meta: z.string().optional(),
   isActive: z.boolean().optional().default(true),
 });
+
+export const adminCredentialsUpdateSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newEmail: z.string().trim().email("Please enter a valid email address").toLowerCase().optional().or(z.literal("")),
+    newPassword: z.string().min(8, "New password must be at least 8 characters").max(128).optional().or(z.literal("")),
+  })
+  .refine((d) => Boolean(d.newEmail) || Boolean(d.newPassword), {
+    message: "Provide a new email or a new password to update.",
+  });

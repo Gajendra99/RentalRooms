@@ -76,8 +76,9 @@ export async function POST(req: NextRequest) {
       avatarUrl: user.avatarUrl,
     };
 
-    const res = await apiSuccess({ user: safeUser, accessToken: token });
-    res.cookies.set(buildSessionCookieOptions().name, token, buildSessionCookieOptions());
+    const cookieOpts = buildSessionCookieOptions("ADMIN");
+    const res = await apiSuccess({ user: safeUser, accessToken: token, expiresInSeconds: cookieOpts.maxAge });
+    res.cookies.set(cookieOpts.name, token, cookieOpts);
     return res;
   } catch (err) {
     console.error("Login error:", err);
