@@ -10,7 +10,6 @@ import {
   Heart,
   Lock,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
@@ -61,11 +60,6 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className="border-b border-zinc-200/70 bg-white dark:border-zinc-800/70 dark:bg-zinc-950">
         <div className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            Encrypted API · Transparent Utility Costs · Light & Dark
-          </div>
-
           <h1 className="mx-auto max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl">
             {t("heroTitle")}
           </h1>

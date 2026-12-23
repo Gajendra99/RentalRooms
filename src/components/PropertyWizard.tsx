@@ -218,8 +218,7 @@ export function PropertyWizard({
           isCover: prev.length === 0 && idx === 0,
         })),
       ]);
-      const extra = res.data.savedPercent ? ` (${res.data.savedPercent}% smaller as WebP)` : " (converted to WebP)";
-      notify(`${res.data.urls.length} image(s) uploaded${extra}!`, "success");
+      notify(`${res.data.urls.length} image(s) uploaded!`, "success");
     } catch (err) {
       notify((err as Error).message, "error");
     } finally {
@@ -766,7 +765,7 @@ export function PropertyWizard({
               <div className="flex flex-wrap gap-2">
                 <label className={`btn-secondary text-xs ${uploading ? "pointer-events-none opacity-60" : "cursor-pointer"}`}>
                   {uploading ? <Spinner className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />}
-                  {uploading ? "Compressing & Uploading..." : "Upload Photos (Auto WebP)"}
+                  {uploading ? "Uploading..." : "Upload Photos"}
                   <input type="file" multiple disabled={uploading} accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleFileUpload} className="hidden" />
                 </label>
                 <div className="flex flex-1 gap-2">

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { useApp } from "./Providers";
 import { BrandLogo } from "./BrandLogo";
 
@@ -13,9 +12,8 @@ export function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-zinc-500 sm:flex-row sm:px-6 dark:text-zinc-400">
         <div className="flex flex-col items-center gap-1.5 sm:items-start">
           <BrandLogo size={24} />
-          <span className="inline-flex items-center gap-1 text-[11px]">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            AES-256-GCM Encrypted API · Auto WebP Compression · Light & Dark
+          <span suppressHydrationWarning className="text-[11px]">
+            © {new Date().getFullYear()} {t("brand")}. All rights reserved.
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-4">
