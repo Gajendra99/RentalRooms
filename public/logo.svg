@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <rect width="512" height="512" rx="128" fill="#18181B"/>
+  <!-- Minimal Arabic pointed arch doorway -->
+  <path d="M152 384V260C152 196 208 150 256 112C304 150 360 196 360 260V384" stroke="#FAFAFA" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Clean threshold base line -->
+  <path d="M120 384H392" stroke="#FAFAFA" stroke-width="24" stroke-linecap="round"/>
+  <!-- Single subtle warm sand-gold geometric diamond accent -->
+  <path d="M256 220L288 260L256 300L224 260L256 220Z" fill="#C89B54"/>
+</svg>

@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Local dev uses SQLite (zero setup).
+// For production PostgreSQL, change provider to "postgresql" and update DATABASE_URL.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  // Only passwords are hashed (bcrypt). All other data is stored in plain readable form in DB.
+  passwordHash String?
+  googleId     String?  @unique
+  phone        String?
+  avatarUrl    String?
+  role         String   @default("USER") // USER | OWNER | ADMIN
+  status       String   @default("ACTIVE") // ACTIVE | SUSPENDED | BANNED
+  isVerified   Boolean  @default(false)
+  language     String   @default("en") // en | hi | es
+  currency     String   @default("INR") // INR | USD | EUR | GBP | AED
+  theme        String   @default("system") // light | dark | system
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  properties       Property[]
+  wishlistItems    WishlistItem[]
+  sentInquiries    Inquiry[]        @relation("UserInquiries")
+  receivedInquiries Inquiry[]       @relation("OwnerInquiries")
+  reports          ListingReport[]
+  auditLogs        AuditLog[]
+}
+
+model MasterOption {
+  id        String   @id @default(cuid())
+  category  String   // PROPERTY_TYPE | AMENITY | COST_TYPE | RESTRICTION | AVAILABLE_FOR | CURRENCY
+  code      String
+  label     String
+  meta      String?  // JSON string (e.g. currency symbol & rateToUsd)
+  isCustom  Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([category, code])
+  @@index([category, isActive])
+}
+
+model Property {
+  id                String    @id @default(cuid())
+  ownerId           String
+  owner             User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  title             String
+  description       String
+  propertyType      String    // e.g. SINGLE_ROOM, SINGLE_ROOM_KITCHEN, 1_BHK, 2_BHK, 3_BHK, STUDIO, SHARED_ROOM, PG_HOSTEL, FULL_HOUSE
+  areaSqft          Float
+  furnishing        String    @default("SEMI_FURNISHED") // UNFURNISHED | SEMI_FURNISHED | FULLY_FURNISHED
+  floorNumber       Int?
+  totalFloors       Int?
+  hasLift           Boolean   @default(false)
+  maxOccupants      Int       @default(2)
+  availableFrom     DateTime?
+  minStayMonths     Int?      @default(1)
+  noticePeriodDays  Int?      @default(30)
+
+  // Rooms, Bathroom, Kitchen, Shared Area
+  bathroomType      String    @default("ATTACHED") // ATTACHED | SHARED | PRIVATE
+  kitchenType       String    @default("NONE") // PRIVATE | SHARED | NONE
+  hasSharedArea     Boolean   @default(false)
+  sharedAreaDetails String?   // JSON string array e.g. ["Living Room", "Terrace", "Balcony"]
+
+  // Parking Space & Type
+  hasParking        Boolean   @default(false)
+  parkingType       String?   // BIKE | CAR | BOTH | CYCLE | EV
+  parkingCover      String?   // COVERED | OPEN
+  parkingSpots      Int?      @default(1)
+  parkingPaid       Boolean   @default(false)
+
+  // Pricing
+  rentAmount        Float
+  currency          String    @default("INR")
+  billingCycle      String    @default("MONTHLY") // MONTHLY | WEEKLY | DAILY
+  securityDeposit   Float     @default(0)
+  oneTimeFee        Float     @default(0)
+  isNegotiable      Boolean   @default(false)
+
+  // JSON arrays stored cleanly as readable JSON text
+  availableFor      String    @default("[]") // e.g. ["FAMILY","COUPLE","MARRIED","UNMARRIED","BOYS","GIRLS","STUDENTS","WORKING","ANYONE"]
+  amenities         String    @default("[]") // e.g. ["WIFI","AC","FRIDGE"]
+  restrictions      String    @default("[]") // preset codes + custom restriction objects/labels
+  images            String    @default("[]") // [{ url, caption, isCover }]
+  videoUrl          String?
+
+  // Location
+  address           String
+  locality          String
+  city              String
+  state             String?
+  country           String    @default("India")
+  postalCode        String?
+  latitude          Float?
+  longitude         Float?
+  hideExactAddress  Boolean   @default(false)
+
+  // Listing lifecycle
+  // ACTIVE | DRAFT | PENDING | PAUSED | RENTED | SOLD_OUT | DISABLED | REJECTED
+  // When owner marks RENTED / SOLD_OUT / DISABLED / PAUSED, it disappears from search
+  // and becomes INACTIVE inside any user's wishlist.
+  status            String    @default("ACTIVE")
+  rejectionReason   String?
+  disabledReason    String?
+  disabledAt        DateTime?
+  viewsCount        Int       @default(0)
+
+  // Future Monetization Placeholder: "Show on Top" Paid Boost
+  isFeatured        Boolean   @default(false)
+  featuredUntil     DateTime?
+  featuredPlan      String?   // e.g. BOOST_7D | BOOST_15D | BOOST_30D
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  additionalCosts   AdditionalCost[]
+  wishlistItems     WishlistItem[]
+  inquiries         Inquiry[]
+  reports           ListingReport[]
+
+  @@index([status, city])
+  @@index([status, propertyType])
+  @@index([status, rentAmount])
+  @@index([isFeatured, featuredUntil])
+  @@index([ownerId])
+}
+
+model AdditionalCost {
+  id          String   @id @default(cuid())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name        String   // Electricity, Water, Gas, Wi-Fi, Maintenance, Garbage, Parking Fee, or Custom
+  billingMode String   @default("FIXED") // INCLUDED | FIXED | METERED | ACTUAL
+  amount      Float?
+  currency    String   @default("INR")
+  unitLabel   String?  // e.g. kWh, m3, month
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  @@index([propertyId])
+}
+
+model WishlistItem {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+}
+
+model Inquiry {
+  id                 String    @id @default(cuid())
+  propertyId         String
+  property           Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User      @relation("UserInquiries", fields: [userId], references: [id], onDelete: Cascade)
+  ownerId            String
+  owner              User      @relation("OwnerInquiries", fields: [ownerId], references: [id], onDelete: Cascade)
+  message            String
+  moveInDate         DateTime?
+  preferredVisitDate DateTime?
+  occupants          Int       @default(1)
+  contactPhone       String?
+  status             String    @default("NEW") // NEW | RESPONDED | VISIT_SCHEDULED | ACCEPTED | DECLINED | CLOSED
+  ownerReply         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([ownerId, status])
+  @@index([userId])
+}
+
+model ListingReport {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String   // SCAM | FAKE_PHOTOS | WRONG_PRICE | ALREADY_RENTED | DUPLICATE | OTHER
+  details    String?
+  status     String   @default("OPEN") // OPEN | RESOLVED | DISMISSED
+  adminNotes String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
