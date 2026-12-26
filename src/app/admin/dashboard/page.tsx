@@ -67,6 +67,7 @@ export default function AdminDashboardPage() {
           <Link href="/admin/accounts" className="btn-secondary text-xs">Users & Owners</Link>
           <Link href="/admin/properties" className="btn-secondary text-xs">Properties</Link>
           <Link href="/admin/options" className="btn-secondary text-xs">Master Lists</Link>
+          <Link href="/admin/locations" className="btn-secondary text-xs">Locations</Link>
           <Link href="/admin/settings" className="btn-primary text-xs">Security</Link>
         </div>
       </div>

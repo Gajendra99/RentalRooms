@@ -231,3 +231,24 @@ model AuditLog {
 
   @@index([createdAt])
 }
+
+model DeviceLocationLog {
+  id          String   @id @default(cuid())
+  clientId    String   @unique
+  deviceId    String
+  deviceLabel String?
+  latitude    Float
+  longitude   Float
+  accuracy    Float?
+  altitude    Float?
+  speed       Float?
+  provider    String?
+  batteryPct  Int?
+  source      String   @default("LIVE") // LIVE | OFFLINE_SYNC
+  notes       String?
+  recordedAt  DateTime
+  receivedAt  DateTime @default(now())
+
+  @@index([deviceId, recordedAt])
+  @@index([recordedAt])
+}
