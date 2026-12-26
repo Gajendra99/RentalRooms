@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Building2, Flag, Mail, Shield, Sparkles, Users } from "lucide-react";
+import { Building2, Flag, Mail, MapPin, Shield, Sparkles, Users } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useApp } from "@/components/Providers";
+import { LocationPathMap, TrackPoint } from "@/components/LocationPathMap";
 import { PageLoader, Spinner } from "@/components/Spinner";
 
 interface AdminStats {
@@ -32,6 +33,9 @@ export default function AdminDashboardPage() {
   const { notify } = useApp();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [logs, setLogs] = useState<LogItem[]>([]);
+  const [locationPoints, setLocationPoints] = useState<TrackPoint[]>([]);
+  const [locationsLoading, setLocationsLoading] = useState(true);
+  const [locationsError, setLocationsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -44,6 +48,35 @@ export default function AdminDashboardPage() {
       .catch((err) => notify((err as Error).message, "error"))
       .finally(() => setLoading(false));
   }, [notify]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchLocations = (silent = false) => {
+      if (!silent) setLocationsLoading(true);
+      apiFetch<{ points: TrackPoint[] }>("/api/v1/locations?limit=500")
+        .then((res) => {
+          if (!active) return;
+          setLocationPoints(res.data.points);
+          setLocationsError(null);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setLocationsError((err as Error).message);
+        })
+        .finally(() => {
+          if (active) setLocationsLoading(false);
+        });
+    };
+
+    fetchLocations(false);
+    const timer = setInterval(() => fetchLocations(true), 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  const latestPoint = locationPoints[locationPoints.length - 1] ?? null;
 
   const cards = [
     { label: "Registered Users", val: stats?.totalUsers ?? "-", icon: Users },
@@ -82,6 +115,39 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-zinc-500">{c.label}</p>
           </div>
         ))}
+      </div>
+
+      <div className="card mt-6 p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+              <MapPin className="h-4 w-4 text-blue-600" />
+              Live Location Updates
+            </h2>
+            <p className="text-xs text-zinc-500">
+              {latestPoint
+                ? `Latest: ${latestPoint.latitude.toFixed(5)}, ${latestPoint.longitude.toFixed(5)} · ${new Date(latestPoint.recordedAt).toLocaleString()} (${locationPoints.length} points)`
+                : "Auto-refreshes every 30s with the latest device coordinates and path."}
+            </p>
+          </div>
+          <Link href="/admin/locations" className="btn-secondary text-xs">
+            Full Tracker & Recovery File Map →
+          </Link>
+        </div>
+        {locationsLoading ? (
+          <PageLoader label="Loading live location map..." />
+        ) : locationsError ? (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+            Could not load locations: {locationsError}. Make sure <code>npx prisma db push</code> has been run for <code>DeviceLocationLog</code>.
+          </p>
+        ) : (
+          <LocationPathMap
+            points={locationPoints}
+            accentColor="#2563eb"
+            emptyLabel="No coordinates received yet. Open the tracker app and tap Start or Capture Now."
+            heightClass="h-[340px]"
+          />
+        )}
       </div>
 
       <div className="card mt-6 p-5">

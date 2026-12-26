@@ -38,19 +38,10 @@ class TrackerHomePage extends StatefulWidget {
 }
 
 class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingObserver {
-  static const String _defaultServerUrl = 'https://rentalrooms-delta.vercel.app';
-
-  final _serverUrlCtrl = TextEditingController(text: _defaultServerUrl);
-  final _deviceIdCtrl = TextEditingController();
-  final _deviceLabelCtrl = TextEditingController();
-  final _apiTokenCtrl = TextEditingController();
-  final _intervalCtrl = TextEditingController(text: '1');
-
   TrackerStatus? _status;
   List<LocationLogEntry> _logs = const [];
   bool _loading = true;
   bool _busy = false;
-  bool _initializedFields = false;
   Timer? _refreshTimer;
 
   @override
@@ -65,11 +56,6 @@ class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingOb
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
-    _serverUrlCtrl.dispose();
-    _deviceIdCtrl.dispose();
-    _deviceLabelCtrl.dispose();
-    _apiTokenCtrl.dispose();
-    _intervalCtrl.dispose();
     super.dispose();
   }
 
@@ -95,15 +81,6 @@ class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingOb
     try {
       final status = await NativeTracker.getStatus();
       final logs = await NativeTracker.getRecentLogs(limit: 40);
-      if (!_initializedFields) {
-        _serverUrlCtrl.text =
-            status.serverUrl.isNotEmpty ? status.serverUrl : _defaultServerUrl;
-        _deviceIdCtrl.text = status.deviceId;
-        _deviceLabelCtrl.text = status.deviceLabel;
-        _apiTokenCtrl.text = status.apiToken;
-        _intervalCtrl.text = status.intervalMinutes.toString();
-        _initializedFields = true;
-      }
       if (mounted) {
         setState(() {
           _status = status;
@@ -133,33 +110,12 @@ class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingOb
     }
   }
 
-  Future<void> _saveConfig() async {
-    final interval = int.tryParse(_intervalCtrl.text.trim()) ?? 1;
-    await _runAction(() async {
-      await NativeTracker.saveConfig(
-        serverUrl: _serverUrlCtrl.text.trim(),
-        deviceId: _deviceIdCtrl.text.trim(),
-        deviceLabel: _deviceLabelCtrl.text.trim(),
-        apiToken: _apiTokenCtrl.text.trim(),
-        intervalMinutes: interval.clamp(1, 1440),
-      );
-      _showMessage('Configuration saved.');
-    });
-  }
-
   Future<void> _toggleTracking(bool start) async {
     await _runAction(() async {
       if (start) {
-        final interval = int.tryParse(_intervalCtrl.text.trim()) ?? 1;
-        await NativeTracker.saveConfig(
-          serverUrl: _serverUrlCtrl.text.trim(),
-          deviceId: _deviceIdCtrl.text.trim(),
-          deviceLabel: _deviceLabelCtrl.text.trim(),
-          apiToken: _apiTokenCtrl.text.trim(),
-          intervalMinutes: interval.clamp(1, 1440),
-        );
         await NativeTracker.startTracking();
-        _showMessage('Background tracking started (every ${interval.clamp(1, 1440)} min).');
+        final interval = _status?.intervalMinutes ?? 1;
+        _showMessage('Background tracking started (every $interval min).');
       } else {
         await NativeTracker.stopTracking();
         _showMessage('Background tracking stopped.');
@@ -225,8 +181,6 @@ class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingOb
                 const SizedBox(height: 12),
                 if (s != null) _buildPermissionsCard(s, theme),
                 const SizedBox(height: 12),
-                _buildConfigCard(theme),
-                const SizedBox(height: 12),
                 _buildExportCard(theme),
                 const SizedBox(height: 12),
                 _buildRecentLogsCard(theme),
@@ -289,6 +243,7 @@ class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingOb
               ],
             ),
             const SizedBox(height: 12),
+            Text('Server: ${s.serverUrl}', style: theme.textTheme.bodySmall),
             Text('Status: ${s.lastStatus}', style: theme.textTheme.bodySmall),
             Text('Last capture: ${_formatEpoch(s.lastCaptureAtMs)}', style: theme.textTheme.bodySmall),
             Text('Last sync: ${_formatEpoch(s.lastSyncAtMs)}', style: theme.textTheme.bodySmall),
@@ -411,91 +366,6 @@ class _TrackerHomePageState extends State<TrackerHomePage> with WidgetsBindingOb
               child: Text(actionLabel),
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildConfigCard(ThemeData theme) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Server & Device Configuration',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _serverUrlCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Server URL (HTTPS)',
-                hintText: 'https://rentalrooms-delta.vercel.app',
-                helperText: 'Live map: https://rentalrooms-delta.vercel.app/admin/locations',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              keyboardType: TextInputType.url,
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _apiTokenCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Bearer Token (LOCATION_DEVICE_TOKEN)',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              obscureText: true,
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _deviceIdCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Device ID',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 110,
-                  child: TextField(
-                    controller: _intervalCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Interval (min)',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    keyboardType: TextInputType.number,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _deviceLabelCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Device Label',
-                hintText: 'My Personal Phone',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.tonal(
-                onPressed: _busy ? null : _saveConfig,
-                child: const Text('Save Configuration'),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

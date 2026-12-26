@@ -5,7 +5,6 @@ class TrackerStatus {
     required this.serverUrl,
     required this.deviceId,
     required this.deviceLabel,
-    required this.apiToken,
     required this.intervalMinutes,
     required this.trackingEnabled,
     required this.serviceRunning,
@@ -26,7 +25,6 @@ class TrackerStatus {
   final String serverUrl;
   final String deviceId;
   final String deviceLabel;
-  final String apiToken;
   final int intervalMinutes;
   final bool trackingEnabled;
   final bool serviceRunning;
@@ -54,8 +52,7 @@ class TrackerStatus {
       serverUrl: (map['serverUrl'] ?? '').toString(),
       deviceId: (map['deviceId'] ?? '').toString(),
       deviceLabel: (map['deviceLabel'] ?? '').toString(),
-      apiToken: (map['apiToken'] ?? '').toString(),
-      intervalMinutes: toInt(map['intervalMinutes'], 10),
+      intervalMinutes: toInt(map['intervalMinutes'], 1),
       trackingEnabled: map['trackingEnabled'] == true,
       serviceRunning: map['serviceRunning'] == true,
       hasForegroundPermission: map['hasForegroundPermission'] == true,
@@ -128,14 +125,12 @@ class NativeTracker {
     required String serverUrl,
     required String deviceId,
     required String deviceLabel,
-    required String apiToken,
     required int intervalMinutes,
   }) async {
     await _channel.invokeMethod('saveConfig', {
       'serverUrl': serverUrl,
       'deviceId': deviceId,
       'deviceLabel': deviceLabel,
-      'apiToken': apiToken,
       'intervalMinutes': intervalMinutes,
     });
   }

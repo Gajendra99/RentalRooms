@@ -36,7 +36,16 @@ object LocationSyncClient {
     fun flushPending(context: Context, liveClientId: String? = null): SyncResult {
         val db = LocationDbHelper.getInstance(context)
         val serverUrl = TrackingPrefs.getServerUrl(context)
-        val apiToken = TrackingPrefs.getApiToken(context)
+            .trim()
+            .trimEnd('/')
+            .ifEmpty { BuildConfig.DEFAULT_SERVER_URL }
+        val encryptionKey = TrackingPrefs.getEncryptionKey().trim()
+
+        if (encryptionKey.length != 64) {
+            val msg = "Encryption key not configured in app build (stored locally)."
+            TrackingPrefs.setLastError(context, msg)
+            return SyncResult(0, db.getPendingCount(), msg)
+        }
 
         if (serverUrl.isEmpty()) {
             val msg = "Server URL not configured (stored locally)."
@@ -75,6 +84,8 @@ object LocationSyncClient {
                     put("points", pointsArray)
                 }
 
+                val encryptedEnvelope = PayloadCrypto.encryptJson(body.toString(), encryptionKey)
+
                 val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     connectTimeout = CONNECT_TIMEOUT_MS
@@ -82,21 +93,24 @@ object LocationSyncClient {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                     setRequestProperty("Accept", "application/json")
-                    if (apiToken.isNotEmpty()) {
-                        setRequestProperty("Authorization", "Bearer $apiToken")
-                    }
                 }
 
                 conn.outputStream.use { os ->
-                    os.write(body.toString().toByteArray(Charsets.UTF_8))
+                    os.write(encryptedEnvelope.toString().toByteArray(Charsets.UTF_8))
                 }
 
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val responseText = stream?.use { s ->
+                val rawResponseText = stream?.use { s ->
                     BufferedReader(InputStreamReader(s, Charsets.UTF_8)).readText()
                 } ?: ""
                 conn.disconnect()
+
+                val responseText = try {
+                    PayloadCrypto.decryptIfEnvelope(rawResponseText, encryptionKey)
+                } catch (_: Exception) {
+                    rawResponseText
+                }
 
                 if (code !in 200..299) {
                     val err = "HTTP $code: ${responseText.take(180)}"

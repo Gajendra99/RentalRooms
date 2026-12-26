@@ -2,8 +2,9 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { apiError, apiSuccess, readApiBody } from "@/lib/api-server";
+import { apiError, apiSuccess } from "@/lib/api-server";
 import { getActiveUserFromRequest } from "@/lib/auth";
+import { decryptPayload, isEncryptedEnvelope } from "@/lib/crypto";
 
 const pointSchema = z.object({
   clientId: z.string().trim().min(1).max(128).optional(),
@@ -34,32 +35,6 @@ function plainError(code: string, message: string, status: number) {
   );
 }
 
-function timingSafeMatch(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-async function authorizeIngest(req: NextRequest): Promise<{ ok: true; fallbackDeviceId?: string } | { ok: false }> {
-  const authHeader = req.headers.get("authorization");
-  const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const headerKey = req.headers.get("x-device-key")?.trim() || "";
-  const candidate = bearer || headerKey;
-
-  const configuredToken = process.env.LOCATION_DEVICE_TOKEN?.trim();
-  if (configuredToken && candidate && timingSafeMatch(candidate, configuredToken)) {
-    return { ok: true };
-  }
-
-  const user = await getActiveUserFromRequest(req);
-  if (user) {
-    return { ok: true, fallbackDeviceId: user.id };
-  }
-
-  return { ok: false };
-}
-
 function parseTimestamp(value: string | number | undefined): Date {
   if (value === undefined || value === null || value === "") return new Date();
   if (typeof value === "number") {
@@ -72,19 +47,39 @@ function parseTimestamp(value: string | number | undefined): Date {
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await authorizeIngest(req);
-    if (!auth.ok) {
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return plainError("INVALID_JSON", "Request body must be valid JSON.", 400);
+    }
+
+    if (!isEncryptedEnvelope(rawBody)) {
       return plainError(
-        "UNAUTHORIZED",
-        "Provide a valid Bearer token or X-Device-Key header.",
+        "ENCRYPTION_REQUIRED",
+        "Request payload must be AES-256-GCM encrypted.",
         401
       );
     }
 
-    const raw = await readApiBody<Record<string, unknown>>(req);
-    const isBatch = Array.isArray(raw?.points);
+    let raw: Record<string, unknown>;
+    try {
+      raw = await decryptPayload<Record<string, unknown>>(rawBody);
+    } catch {
+      return plainError(
+        "INVALID_ENCRYPTED_PAYLOAD",
+        "Encrypted payload could not be decrypted.",
+        401
+      );
+    }
 
-    let defaultDeviceId = auth.fallbackDeviceId || "";
+    if (!raw || typeof raw !== "object") {
+      return plainError("VALIDATION_ERROR", "Decrypted payload must be an object.", 400);
+    }
+
+    const isBatch = Array.isArray(raw.points);
+
+    let defaultDeviceId = "";
     let defaultDeviceLabel: string | null = null;
     let points: z.infer<typeof pointSchema>[] = [];
 
@@ -97,7 +92,7 @@ export async function POST(req: NextRequest) {
           400
         );
       }
-      defaultDeviceId = parsed.data.deviceId || defaultDeviceId;
+      defaultDeviceId = parsed.data.deviceId || "";
       defaultDeviceLabel = parsed.data.deviceLabel ?? null;
       points = parsed.data.points;
     } else {
@@ -109,7 +104,7 @@ export async function POST(req: NextRequest) {
           400
         );
       }
-      defaultDeviceId = parsed.data.deviceId || defaultDeviceId;
+      defaultDeviceId = parsed.data.deviceId || "";
       defaultDeviceLabel = parsed.data.deviceLabel ?? null;
       points = [parsed.data];
     }

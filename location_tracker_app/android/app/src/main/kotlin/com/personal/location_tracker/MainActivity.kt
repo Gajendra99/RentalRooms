@@ -45,9 +45,8 @@ class MainActivity : FlutterActivity() {
                 val serverUrl = call.argument<String>("serverUrl") ?: ""
                 val deviceId = call.argument<String>("deviceId") ?: ""
                 val deviceLabel = call.argument<String>("deviceLabel") ?: ""
-                val apiToken = call.argument<String>("apiToken") ?: ""
-                val intervalMinutes = call.argument<Int>("intervalMinutes") ?: 10
-                TrackingPrefs.saveConfig(this, serverUrl, deviceId, deviceLabel, apiToken, intervalMinutes)
+                val intervalMinutes = call.argument<Int>("intervalMinutes") ?: 1
+                TrackingPrefs.saveConfig(this, serverUrl, deviceId, deviceLabel, intervalMinutes)
                 result.success(TrackingPrefs.getConfigMap(this))
             }
 

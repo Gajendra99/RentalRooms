@@ -7,13 +7,13 @@ import java.util.UUID
 object TrackingPrefs {
     private const val PREFS_NAME = "location_tracker_prefs"
 
-    const val DEFAULT_SERVER_URL = "https://rentalrooms-delta.vercel.app"
-    const val DEFAULT_INTERVAL_MINUTES = 1
+    val DEFAULT_SERVER_URL: String = BuildConfig.DEFAULT_SERVER_URL
+    val DEFAULT_ENCRYPTION_KEY: String = BuildConfig.DEFAULT_ENCRYPTION_KEY
+    val DEFAULT_INTERVAL_MINUTES: Int = BuildConfig.DEFAULT_INTERVAL_MINUTES
 
     private const val KEY_SERVER_URL = "server_url"
     private const val KEY_DEVICE_ID = "device_id"
     private const val KEY_DEVICE_LABEL = "device_label"
-    private const val KEY_API_TOKEN = "api_token"
     private const val KEY_INTERVAL_MINUTES = "interval_minutes"
     private const val KEY_TRACKING_ENABLED = "tracking_enabled"
     private const val KEY_LAST_CAPTURE_AT = "last_capture_at"
@@ -46,8 +46,7 @@ object TrackingPrefs {
         return if (model.isNotEmpty()) model else getDeviceId(context)
     }
 
-    fun getApiToken(context: Context): String =
-        prefs(context).getString(KEY_API_TOKEN, "")?.trim() ?: ""
+    fun getEncryptionKey(): String = DEFAULT_ENCRYPTION_KEY
 
     fun getIntervalMinutes(context: Context): Int =
         prefs(context).getInt(KEY_INTERVAL_MINUTES, DEFAULT_INTERVAL_MINUTES).coerceIn(1, 1440)
@@ -64,7 +63,6 @@ object TrackingPrefs {
         serverUrl: String,
         deviceId: String,
         deviceLabel: String,
-        apiToken: String,
         intervalMinutes: Int
     ) {
         val cleanId = deviceId.trim().ifEmpty { getDeviceId(context) }
@@ -73,7 +71,6 @@ object TrackingPrefs {
             .putString(KEY_SERVER_URL, cleanUrl)
             .putString(KEY_DEVICE_ID, cleanId)
             .putString(KEY_DEVICE_LABEL, deviceLabel.trim())
-            .putString(KEY_API_TOKEN, apiToken.trim())
             .putInt(KEY_INTERVAL_MINUTES, intervalMinutes.coerceIn(1, 1440))
             .apply()
     }
@@ -100,16 +97,25 @@ object TrackingPrefs {
         prefs(context).edit().putString(KEY_LAST_ERROR, error).apply()
     }
 
-    fun getConfigMap(context: Context): Map<String, Any> = mapOf(
-        "serverUrl" to getServerUrl(context),
-        "deviceId" to getDeviceId(context),
-        "deviceLabel" to getDeviceLabel(context),
-        "apiToken" to getApiToken(context),
-        "intervalMinutes" to getIntervalMinutes(context),
-        "trackingEnabled" to isTrackingEnabled(context),
-        "lastCaptureAt" to prefs(context).getLong(KEY_LAST_CAPTURE_AT, 0L),
-        "lastSyncAt" to prefs(context).getLong(KEY_LAST_SYNC_AT, 0L),
-        "lastStatus" to (prefs(context).getString(KEY_LAST_STATUS, "Idle") ?: "Idle"),
-        "lastError" to (prefs(context).getString(KEY_LAST_ERROR, "") ?: "")
-    )
+    fun getConfigMap(context: Context): Map<String, Any> {
+        val url = getServerUrl(context)
+        val rawError = prefs(context).getString(KEY_LAST_ERROR, "") ?: ""
+        val cleanError = if (url.isNotEmpty() && rawError.startsWith("Server URL not configured")) {
+            prefs(context).edit().putString(KEY_LAST_ERROR, "").apply()
+            ""
+        } else {
+            rawError
+        }
+        return mapOf(
+            "serverUrl" to url,
+            "deviceId" to getDeviceId(context),
+            "deviceLabel" to getDeviceLabel(context),
+            "intervalMinutes" to getIntervalMinutes(context),
+            "trackingEnabled" to isTrackingEnabled(context),
+            "lastCaptureAt" to prefs(context).getLong(KEY_LAST_CAPTURE_AT, 0L),
+            "lastSyncAt" to prefs(context).getLong(KEY_LAST_SYNC_AT, 0L),
+            "lastStatus" to (prefs(context).getString(KEY_LAST_STATUS, "Idle") ?: "Idle"),
+            "lastError" to cleanError
+        )
+    }
 }
